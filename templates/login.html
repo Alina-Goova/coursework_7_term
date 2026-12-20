@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-md-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h4 class="card-title mb-3">Вход в систему</h4>
+        {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+        <form method="post" action="/login">
+          <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-control" required placeholder="admin@fa.ru">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Пароль</label>
+            <input type="password" name="password" class="form-control" required placeholder="admin123">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Войти</button>
+        </form>
+        <hr>
+        <small class="text-muted">
+          Тестовые учётные записи:<br>
+          admin@fa.ru / admin123 (Администратор)<br>
+          steward@fa.ru / steward123 (Дата-стюард)<br>
+          owner@fa.ru / owner123 (Владелец данных)<br>
+          auditor@fa.ru / auditor123 (Аудитор)
+        </small>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

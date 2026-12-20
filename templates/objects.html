@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-3">Реестр объектов архива</h3>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" action="/objects" class="row g-2">
+      <div class="col-md-4">
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Поиск по имени файла...">
+      </div>
+      <div class="col-md-3">
+        <select name="category" class="form-select">
+          <option value="">Все категории</option>
+          <option value="ВКР" {% if category=='ВКР' %}selected{% endif %}>ВКР</option>
+          <option value="РПД" {% if category=='РПД' %}selected{% endif %}>РПД</option>
+          <option value="Приказы" {% if category=='Приказы' %}selected{% endif %}>Приказы</option>
+          <option value="Отчёты НИР" {% if category=='Отчёты НИР' %}selected{% endif %}>Отчёты НИР</option>
+          <option value="Логи и временные" {% if category=='Логи и временные' %}selected{% endif %}>Логи и временные</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select name="sort_by" class="form-select">
+          <option value="id" {% if sort_by=='id' %}selected{% endif %}>Сортировка: новые</option>
+          <option value="size" {% if sort_by=='size' %}selected{% endif %}>По объёму (убыв.)</option>
+          <option value="name" {% if sort_by=='name' %}selected{% endif %}>По алфавиту</option>
+          <option value="accessed" {% if sort_by=='accessed' %}selected{% endif %}>По давности доступа</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100">Применить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if user.role.name in ['owner', 'steward', 'admin'] %}
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">Добавить объект вручную</div>
+      <div class="card-body">
+        <form method="post" action="/objects/create" class="row g-2">
+          <div class="col-md-5"><input type="text" name="name" class="form-control form-control-sm" placeholder="Имя файла" required></div>
+          <div class="col-md-2"><input type="number" name="size_bytes" class="form-control form-control-sm" placeholder="Байт" required></div>
+          <div class="col-md-3">
+            <select name="category" class="form-select form-select-sm">
+              <option value="ВКР">ВКР</option>
+              <option value="РПД">РПД</option>
+              <option value="Приказы">Приказы</option>
+              <option value="Отчёты НИР">Отчёты НИР</option>
+            </select>
+          </div>
+          <input type="hidden" name="type" value="document">
+          <div class="col-md-2"><button type="submit" class="btn btn-success btn-sm w-100">+</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% if user.role.name in ['steward', 'admin'] %}
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">Инвентаризация каталога файловой системы</div>
+      <div class="card-body">
+        <form method="post" action="/scan" class="row g-2">
+          <div class="col-md-8"><input type="text" name="folder_path" class="form-control form-control-sm" placeholder="Например: ./test_archive" required></div>
+          <div class="col-md-4"><button type="submit" class="btn btn-dark btn-sm w-100">Сканировать</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<table class="table table-bordered table-hover bg-white align-middle">
+  <thead class="table-light">
+    <tr>
+      <th>ID</th>
+      <th>Наименование</th>
+      <th>Категория</th>
+      <th>Объём (КБ)</th>
+      <th>Статус</th>
+      <th>Класс ROT</th>
+      <th>Действия</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for obj in objects %}
+    {% set cls = classifications.get(obj.id) %}
+    <tr>
+      <td>{{ obj.id }}</td>
+      <td>
+        <strong>{{ obj.name }}</strong><br>
+        <small class="text-muted">SHA-256: {{ obj.checksum[:16] }}...</small>
+      </td>
+      <td>{{ obj.category }}</td>
+      <td>{{ "%.1f"|format(obj.size_bytes / 1024) }}</td>
+      <td><span class="badge bg-{{ 'success' if obj.status=='active' else 'secondary' }}">{{ obj.status }}</span></td>
+      <td>
+        {% if cls %}
+          <span class="badge bg-danger">{{ cls.class_type }}</span>
+          {% if cls.confirmed_by %}<span class="badge bg-info text-dark">Подтверждено</span>{% endif %}<br>
+          <small>{{ cls.reason }}</small>
+        {% else %}
+          <span class="badge bg-light text-dark">Актуальный</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if cls and user.role.name in ['steward', 'admin'] and not cls.confirmed_by %}
+        <form method="post" action="/objects/{{ obj.id }}/action" class="d-inline">
+          <input type="hidden" name="action" value="confirm">
+          <button class="btn btn-outline-primary btn-sm">Подтвердить</button>
+        </form>
+        {% endif %}
+        {% if user.role.name == 'admin' and obj.status == 'active' %}
+        <form method="post" action="/objects/{{ obj.id }}/action" class="d-inline">
+          <input type="hidden" name="action" value="archive">
+          <button class="btn btn-outline-warning btn-sm">В архив</button>
+        </form>
+        <form method="post" action="/objects/{{ obj.id }}/action" class="d-inline">
+          <input type="hidden" name="action" value="delete">
+          <button class="btn btn-outline-danger btn-sm">Удалить</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

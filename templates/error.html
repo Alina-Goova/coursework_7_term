@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="alert alert-danger mt-4">
+  <h4>Ошибка {{ status_code }}</h4>
+  <p>{{ detail }}</p>
+  <a href="/" class="btn btn-outline-danger btn-sm">Вернуться на главную</a>
+</div>
+{% endblock %}

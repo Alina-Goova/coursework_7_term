@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-3">Сводный дашборд экологичности архива вуза</h3>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card border-success">
+      <div class="card-body">
+        <h6 class="text-muted">Индекс экологичности (DEI)</h6>
+        <h2 class="text-success">{{ "%.1f"|format(report.dei * 100) }}%</h2>
+        <small class="text-muted">Токсичность TI: {{ report.ti }}</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-muted">Объём архива / ROT</h6>
+        <h4>{{ "%.3f"|format(report.total_gb) }} ГБ</h4>
+        <small class="text-danger">ROT-балласт: {{ "%.3f"|format(report.rot_gb) }} ГБ</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-muted">Стоимость хранения / мес</h6>
+        <h4>{{ report.monthly_cost_rub }} ₽</h4>
+        <small class="text-warning">На ROT-данные: {{ report.rot_monthly_cost_rub }} ₽</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="text-muted">Энергопотребление / мес</h6>
+        <h4>{{ report.monthly_kwh }} кВт·ч</h4>
+        <small class="text-muted">Пользователей: {{ users_count }}</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">Метрики токсичности по группам (0..1)</div>
+      <div class="card-body">
+        <p>Избыточность: <strong>{{ report.t_red }}</strong></p>
+        <div class="progress mb-3"><div class="progress-bar bg-danger" style="width: {{ report.t_red * 100 }}%"></div></div>
+        <p>Устаревание: <strong>{{ report.t_act }}</strong></p>
+        <div class="progress mb-3"><div class="progress-bar bg-warning" style="width: {{ report.t_act * 100 }}%"></div></div>
+        <p>Дефекты качества: <strong>{{ report.t_qual }}</strong></p>
+        <div class="progress"><div class="progress-bar bg-secondary" style="width: {{ report.t_qual * 100 }}%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">Рекомендации по повышению индекса экологичности</div>
+      <div class="card-body">
+        {% if report.recommendations %}
+        <ul class="list-group list-group-flush">
+          {% for rec in report.recommendations %}
+          <li class="list-group-item">
+            <strong>{{ rec.title }}</strong><br>
+            <small class="text-success">Высвободится: {{ rec.freed_gb }} ГБ | Экономия: {{ rec.saved_rub }} ₽/мес | {{ rec.saved_kwh }} кВт·ч</small>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted mb-0">Критичных рекомендаций нет — индекс экологичности оптимален.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Параметры удельных тарифов хранения</div>
+  <div class="card-body">
+    <form method="get" action="/" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Стоимость хранения 1 ГБ (руб./мес)</label>
+        <input type="number" step="0.01" name="cost_per_gb" value="{{ cost_per_gb }}" class="form-control">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Энергопотребление 1 ГБ (кВт·ч/мес)</label>
+        <input type="number" step="0.01" name="kwh_per_gb" value="{{ kwh_per_gb }}" class="form-control">
+      </div>
+      <div class="col-md-4">
+        <button type="submit" class="btn btn-outline-primary">Пересчитать показатели</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

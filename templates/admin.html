@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-3">Администрирование, резервное копирование и журнал аудита</h3>
+
+{% if user.role.name == 'admin' %}
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">Управление ролями пользователей</div>
+      <div class="card-body">
+        <table class="table table-sm">
+          <thead><tr><th>ФИО / Email</th><th>Текущая роль</th><th>Сменить</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td>{{ u.full_name }}<br><small class="text-muted">{{ u.email }}</small></td>
+              <td>{{ u.role.name }}</td>
+              <td>
+                <form method="post" action="/admin/users/{{ u.id }}/role" class="d-flex gap-1">
+                  <select name="role_id" class="form-select form-select-sm">
+                    {% for r in roles %}
+                    <option value="{{ r.id }}" {% if r.id==u.role_id %}selected{% endif %}>{{ r.name }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-sm btn-primary">OK</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">Резервное копирование и восстановление</div>
+      <div class="card-body">
+        <form method="post" action="/admin/backups/create" class="d-flex gap-2 mb-3">
+          <select name="backup_type" class="form-select form-select-sm">
+            <option value="full">Полное копирование (Full)</option>
+            <option value="incremental">Инкрементальное копирование (Incremental)</option>
+          </select>
+          <button class="btn btn-success btn-sm">Создать копию</button>
+        </form>
+        <table class="table table-sm">
+          <thead><tr><th>ID</th><th>Тип</th><th>Дата</th><th>Восстановление</th></tr></thead>
+          <tbody>
+            {% for b in backups %}
+            <tr>
+              <td>{{ b.id }}</td>
+              <td>{{ b.type }}</td>
+              <td>{{ b.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td>
+                <form method="post" action="/admin/backups/{{ b.id }}/restore">
+                  <button class="btn btn-outline-secondary btn-sm">Восстановить</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card mb-4">
+  <div class="card-header">Журнал аудита операций (доступен аудитору и администратору)</div>
+  <div class="card-body">
+    <table class="table table-sm table-striped">
+      <thead><tr><th>Время (МСК)</th><th>Пользователь</th><th>Действие</th><th>Подробности</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td>{{ log.user.email }}</td>
+          <td><code>{{ log.action }}</code></td>
+          <td>{{ log.details }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
